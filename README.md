@@ -1,148 +1,174 @@
-# Harness
+# AI Coding Agents Playbook
 
-A small, file-based process for working with AI coding agents (Codex, Claude Code, Cursor, or anything else that reads `AGENTS.md`) so that they move fast on small things, slow down on risky ones, and never touch what they must not.
+**House rules for AI coding assistants** like Codex, Claude Code and Cursor, so they work fast on small things, slow down on dangerous ones, and never touch what they must not.
 
-No server, no database, no framework. Markdown rules, a few shell and Python scripts, and git.
+You install it once. After that your assistant knows how to behave in every project.
 
-[Українською](README.uk.md)
+[Читати українською](README.uk.md)
 
-## Why
+## The problem
 
-Agents are good at writing code and bad at knowing when to stop. Without a process you get one of two failures: every typo goes through a ten-page spec, or a migration on live data is merged because the tests were green. This harness gives the agent one page of rules that scale with risk, and gives you scripts that enforce the parts that must not depend on the agent's good behavior.
+An AI assistant writes code well. It is bad at knowing when to stop.
 
-## What is inside
+Without rules you get one of two things:
 
-| Part | Where | What it does |
+- **Too slow.** It writes a ten-page plan to fix a typo.
+- **Too brave.** It changes your live database, because "the tests passed".
+
+And every new chat starts from zero: it does not remember what you agreed yesterday.
+
+## What you get
+
+- **The assistant matches effort to risk.** A typo is fixed in a minute. Anything that touches money, real users' data or your live site waits for your "yes".
+- **It cannot reach your secrets.** A built-in guard stops it from opening passwords and keys, even if it tries.
+- **It cannot publish its own unchecked work.** A change goes live only after a second assistant has checked it.
+- **A new chat continues where the last one stopped.** Each project keeps one short note with "where we are and what is next".
+- **You get short reports.** Three parts: what is done, what is in progress, what is needed from you.
+
+## How a day looks
+
+You open the assistant in your project and type two words:
+
+> **You:** go on
+>
+> **Assistant:** The next step is the sign-up form. It is a normal-size task. Here is a short plan: (10 lines). Ok?
+>
+> **You:** ok
+>
+> **Assistant:** Done. A second assistant checked the change and the tests pass. It is live on the test site: (link). Nothing is needed from you.
+
+Later it reaches something risky:
+
+> **Assistant:** The next step deletes old customer records. This cannot be undone, so I need your "yes" for exactly this change: (link).
+>
+> **You:** yes
+
+That is the whole interface. Four phrases:
+
+| You say | What happens |
+|---|---|
+| **go on** | The assistant takes the next step from the project note |
+| **ok** | You approve a plan |
+| **yes** | You allow one risky action. Each risky action needs its own "yes" |
+| **status** | It tells you where things stand and starts nothing |
+
+## Three speeds
+
+The risk decides how careful the assistant is. The size of the task does not.
+
+| Speed | Example | What the assistant does |
 |---|---|---|
-| The canon | [`AGENTS.md`](AGENTS.md) | One page every agent reads first: three speeds, four roles, hard rules, report format |
-| Process rules | [`rules/workflow.md`](rules/workflow.md) | When to plan, when to review, when a human must say "yes", how large projects are cut into slices |
-| Roles | [`agents/`](agents) | `researcher`, `planner`, `executor`, `reviewer`: who may do what |
-| Skills | [`skills/`](skills) | `harness` (orchestrator), `product-flow`, `design-flow`, `flow-upkeep`, `handover`, `status`, `verification-before-completion`, `skill-writer` |
-| Guard hook | [`scripts/hooks/pre-tool-guard.sh`](scripts/hooks/pre-tool-guard.sh) | Blocks the agent from reading secrets, pushing to `main`, force-pushing, and changing read-only folders |
-| Merge gate | [`scripts/merge-pr.sh`](scripts/merge-pr.sh) | Merges a PR only with green checks, an independent review verdict for the exact head commit, and the owner's approval for risky PRs |
-| Context Sync | [`scripts/ctx-sync.py`](scripts/ctx-sync.py) | Agents cannot work from a stale copy of the approved requirements without noticing |
-| Diff checks | [`scripts/floor-guard.py`](scripts/floor-guard.py), [`scripts/pr-bounds.py`](scripts/pr-bounds.py) | Catch "green by skipping tests" and changes outside the agreed files |
-| Project door | [`templates/NEXT.md`](templates/NEXT.md) | One state file per project, so a new chat starts where the last one stopped |
+| **Fast** | A typo, a small bug, a text change | Fixes it, runs the tests, done |
+| **Normal** | A new feature, page or screen | Shows a short plan → builds it → a second assistant checks it |
+| **Careful** | Real users' data, logins, money, your website address, a launch | Full plan → build → check → all tests → **waits for your "yes"** |
 
-## The idea in one minute
+## Who it is for
 
-**Three speeds.** Risk decides the process, not size.
+| You are | What you use it for |
+|---|---|
+| **A founder or product manager who builds with AI and does not code** | You say what you want and approve plans. The rules make sure nothing risky happens without your "yes", and reports come in plain language |
+| **A solo developer with several assistants running at once** | They stop stepping on each other: each one works in its own copy, sees what the others have open, and hands work over through the project note |
+| **A freelancer or small agency with client projects** | Client data folders can be marked "read only". Nothing reaches the client's live site without your approval of that exact version |
+| **A small team that is starting to use AI assistants** | One shared page of rules instead of every person inventing their own prompt. The same safety guard on every computer |
+| **Anyone tired of re-explaining the project in every new chat** | The project note keeps focus, steps and what is next. A new chat reads it and continues |
 
-| Tier | Example | Process |
-|---|---|---|
-| 1. Fast | typo, small bug, config | one agent, tests, PR |
-| 2. Standard | new feature, page, API | short plan → code → one independent review |
-| 3. Risk | live data, auth, money, domains, launch | plan → code → review → full CI → your explicit "yes" |
+**Typical situations it handles**
 
-**Four roles.** Researcher gathers facts. Planner writes the plan. Executor writes code in an isolated worktree. Reviewer returns `PASS` or `HOLD` for an exact commit. The author of a change never reviews it.
+- "Fix this small thing" → done in one go, with no ceremony.
+- "Build this feature" → a short plan you approve, then code, then a check by a second assistant.
+- "We are launching" or "this touches payments" → the assistant prepares everything and stops for your decision.
+- A big project that does not fit one chat → cut into small steps listed in the project note; each chat takes the next one.
+- A bug slipped through → the assistant fixes the bug and also the check that should have caught it.
 
-**Doors, not chat history.** Every project keeps its state in one file, `NEXT.md`. You say "go on" and a fresh session takes the next unblocked step from the door.
+**It is probably not for you if**
 
-**A few words from you.** "ok" approves a plan. "yes" allows one risky action, each time anew. "go on" takes the next step, "status" only reports. Everything else the agents do themselves and report in three blocks: Done · In progress · Needed from you.
+- you use an AI assistant only to ask questions and never let it change files;
+- your company already has a strict review and release process that you cannot change. Then take just the guard and the project note;
+- you work on Windows without WSL. The scripts need bash.
 
-**Rules that matter are scripts.** An agent can forget a sentence in a prompt. It cannot forget a hook that exits with code 2.
+## How solid is it
 
-## Install
+Honest answers, so you can decide for yourself.
 
-Requirements: `git`, `bash`, `python3` (3.9+). For the merge gate also the GitHub CLI `gh` and `jq`.
+- **It grew out of real work.** Several months of daily use on live products, with several assistants in parallel. Most rules exist because something went wrong once.
+- **The safety parts are tested.** The guard, the merge gate, the installers and the checks have their own automatic tests: 10 test sets, one command (`bash scripts/test.sh`), all passing. The published copy was downloaded fresh and tested again.
+- **It was read by an outsider before release.** A separate reviewer with no context went through every file looking for mistakes, broken links and unclear instructions; the problems found were fixed.
+- **It is small.** About 50 files. You can read all of it in an evening and know exactly what runs on your computer.
+- **What is less proven.** The process was shaped by one person, not a large team. The connection to each assistant depends on that assistant's version and may need a small fix after its updates. The guard reduces accidents; it does not replace backups or access control.
 
-Your own state lives in tracked files of the clone (the project table in `AGENTS.md`, `context/registry.json`, `config/readonly-paths.txt`, `LOG.md`, `memory-bank/`). So fork the repo first and clone your fork; then you can commit your changes and still pull updates.
+## Start in 5 minutes
+
+You need a Mac or Linux computer with `git` and `python3`, and at least one assistant installed (Codex, Claude Code or Cursor).
+
+**1. Download it**
 
 ```bash
-git clone https://github.com/bohdanilchenko-boop/agent-harness.git ~/work/harness
+git clone https://github.com/bohdanilchenko-boop/ai-coding-agents-playbook.git ~/work/harness
 ```
+
+**2. See what the installer would change** (it changes nothing yet)
 
 ```bash
 bash ~/work/harness/scripts/bootstrap.sh --dry-run
 ```
 
+**3. Install**
+
 ```bash
 bash ~/work/harness/scripts/bootstrap.sh
 ```
 
-The first command shows what would change. The second does it:
+**4. Connect your first project.** Copy the file [`templates/NEXT.md`](templates/NEXT.md) into your project folder and write one line in it: what you are working on now. Open your assistant in that folder and type `go on`.
 
-- creates the symlink `~/.harness` → your clone (all docs refer to this path);
-- **Codex:** links `~/.codex/AGENTS.md`, links the skills into `~/.agents/skills/`, installs the guard into `~/.codex/hooks.json`. Then open Settings → Hooks (or `/hooks`) in Codex, review the new hook and trust it;
-- **Claude Code** (if installed): links skills and roles into `~/.claude/`, adds the hooks to `~/.claude/settings.json`;
-- **Cursor** (if installed): adds the guard to `~/.cursor/hooks.json`.
+The installer keeps a backup copy of every settings file it edits. Exactly what it changes, how to set up checking by a second assistant, and how to remove everything: **[Setup and reference](docs/SETUP.md)**.
 
-What it does to files you already have:
+## What is in the box
 
-- an existing `~/.codex/AGENTS.md` is moved to `AGENTS.md.before-harness` (your global Codex instructions stop applying until you merge them back);
-- `~/.codex/hooks.json`, `~/.claude/settings.json` and `~/.cursor/hooks.json` are edited in place: only the harness hook entries are added, and a one-time copy `*.before-harness` is kept;
-- a skill or role name that is already taken in your client is skipped and reported, never replaced.
+| What | In plain words | File |
+|---|---|---|
+| The rules page | One page every assistant reads first | [`AGENTS.md`](AGENTS.md) |
+| The process | When to plan, when to check, when to ask you | [`rules/workflow.md`](rules/workflow.md) |
+| Four roles | Researcher finds facts. Planner writes the plan. Executor builds. Reviewer checks. Nobody checks their own work | [`agents/`](agents) |
+| Skills | Ready-made instructions: how to plan a feature, design a screen, hand work over to the next chat, report status | [`skills/`](skills) |
+| The guard | Blocks reading secrets, changing protected folders and publishing straight to the main version | [`scripts/hooks/`](scripts/hooks) |
+| The merge gate | Lets a change in only when tests pass and another assistant approved exactly this version | [`scripts/merge-pr.sh`](scripts/merge-pr.sh) |
+| The project note | One file per project: focus, steps, what is next | [`templates/NEXT.md`](templates/NEXT.md) |
 
-Running it again is safe. For Claude Code add one line to `~/.claude/CLAUDE.md` yourself: `@~/.harness/AGENTS.md`.
+There is no server, no account and no subscription. It is text files and a few small scripts. Everything stays on your computer.
 
-**The guard is global.** After installation it checks every agent session in every repo on this machine, not only your harness projects. It will refuse, for example, a command that reads a dot-env file or pushes from `main`. That is the point, but you should know it.
+## Questions
 
-If you move the clone, run `bootstrap.sh` again from the new place (Cursor stores the absolute path of the guard and denies tool calls when the script is missing).
+**Do I need to be a programmer?**
+To install it you run three commands in the terminal. After that you talk to the assistant in normal words. Setting up the automatic checking of changes on GitHub is more technical; the [setup guide](docs/SETUP.md) walks through it.
 
-Check the installation:
+**Which assistants does it work with?**
+Codex, Claude Code and Cursor are set up automatically. Any other assistant that reads a file called `AGENTS.md` can use the rules too.
 
-```bash
-bash ~/.harness/scripts/test.sh
-```
+**Will it break my current setup?**
+The installer shows what it will change before it does anything, backs up the settings files it edits, and never replaces a skill you already have. One thing to know: the guard then works in **all** your projects on this computer, not only the ones you connect.
 
-This runs the harness's own tests. To see that a client picked the guard up, ask the agent to print a dot-env file: it must be refused.
+**Can I change the rules?**
+Yes, and you should. The whole process is two text files: `AGENTS.md` and `rules/workflow.md`. Make your own copy (a "fork" on GitHub) and edit them.
 
-**Uninstall:** remove the symlink `~/.harness`, the harness links in `~/.agents/skills/`, `~/.claude/skills/` and `~/.claude/agents/`, the link `~/.codex/AGENTS.md` and the file `~/.codex/hooks/harness-pre-tool-guard.sh`; then delete the entries that mention `harness` or `ctx-sync.py` from `~/.codex/hooks.json`, `~/.claude/settings.json` and `~/.cursor/hooks.json` (or restore the `*.before-harness` copies).
+**Is the guard real protection?**
+It is a seat belt, not a vault. It stops the usual ways an assistant gets to secrets or publishes unchecked work. It is not protection against a deliberate attack, so keep truly sensitive passwords out of the assistant's reach.
 
-Client integrations change between versions. The hook and skill locations here were verified in late 2026; if your client ignores them, check its current documentation and adjust `scripts/bootstrap.sh`.
+**In what language can I talk to it?**
+Any. The rules are written in English and the four command words are English, but you can add your own words to `AGENTS.md`.
 
-## First project
+## Where it comes from
 
-1. Copy `templates/NEXT.md` into the root of your project repo and fill in **Focus**, the goal and the first steps.
-2. Add the project to the table in `AGENTS.md`.
-3. Protect `main`: `ln -s ~/.harness/scripts/hooks/pre-push-no-main <repo>/.git/hooks/pre-push` (if the repo already has a pre-push hook, call the script from it instead).
-4. Open the agent in the repo and say "go on".
+I built this for my own daily work with several AI assistants running at once, and tuned it every time something went wrong. It is opinionated. Take what helps and change the rest.
 
-Optional:
-
-- Folders the agent may read but never change (raw client data, exports): add them to `config/readonly-paths.txt`.
-- Approved requirements that must not go stale: register the project in `context/registry.json` (format: `rules/workflow.md` §5; `path` is relative to the folder that contains your clone, so keep projects next to it or use absolute paths).
-
-## Merging
-
-```bash
-MERGE_TRUSTED_REVIEWERS=reviewer-login bash ~/.harness/scripts/merge-pr.sh owner/repo 42 <head-sha>
-```
-
-The script merges only when all of this holds for the exact head commit:
-
-- GitHub checks are green (or a trusted `local-ci: PASS head=<sha>` comment exists when there are no checks);
-- a trusted reviewer, not the PR author, left a comment starting with `review: PASS head=<sha>`;
-- the approved requirements of the project are current (Context Sync);
-- for a PR labeled `needs-owner`: you passed `OWNER_OK=<N>:<sha>`.
-
-Things to set up once:
-
-- **A second GitHub login for review.** The gate ignores verdicts from the PR author, so the reviewer agent must comment from another account (a bot or machine user with access to the repo). List that login in `MERGE_TRUSTED_REVIEWERS`. With a single account the gate will never pass; that is deliberate.
-- **The verdict** is an ordinary PR comment whose first line is `review: PASS head=<sha>`. The reviewer agent posts it with `gh pr comment`.
-- **The label `needs-owner`** must exist in the repo before agents can put it on a risky PR.
-- **Trust lists** are environment variables. Set them in your shell profile or CI settings, not in a file inside the PR checkout, so a PR cannot edit its own judges.
-
-## Make it yours
-
-This is a starting point, not a framework. Fork it and change the rules: the whole process is `AGENTS.md` and `rules/workflow.md`. The skill `flow-upkeep` describes how the harness is meant to evolve: when a bug escapes your gates, you fix the bug and the gate in the same turn.
-
-Keep one habit: a rule that protects something irreversible (money, people's data, production) should be a script with a test, not a sentence.
-
-## Honest limits
-
-- The guard hook is a seat belt, not a sandbox. It blocks the common ways an agent reaches secrets or `main`; it is not a security boundary against a determined attacker. Keep real secrets out of the agent's reach.
-- `OWNER_OK` is an environment variable: it records your "yes", it does not prove it. An agent that ignores the rules could set it. Keep branch protection on for repos where that matters.
-- The merge gate works with GitHub pull requests.
-- Built and used daily by one person with several agents in parallel. It is opinionated; take what helps.
+One habit is worth keeping: a rule that protects something you cannot undo (money, people's data, a live site) should be a script that says "no", not a sentence the assistant may forget.
 
 ## Credits
 
 - `skills/verification-before-completion` comes from [obra/superpowers](https://github.com/obra/superpowers) (MIT, Copyright (c) 2025 Jesse Vincent).
-- The move set in `scripts/floor-guard.py` is based on [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) (MIT, Copyright (c) 2025 Addy Osmani).
+- The checks in `scripts/floor-guard.py` are based on [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) (MIT, Copyright (c) 2025 Addy Osmani).
 
 Their license notices are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## License
 
-[MIT](LICENSE). A gift to the community: use it, change it, share it.
+[MIT](LICENSE). This is a gift to the community: use it, change it, share it.
