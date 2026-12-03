@@ -1,0 +1,5 @@
+{
+  "schema": 2,
+  "_doc": "Context registry. approved = approved requirement documents, each with an entry in evidence (proof of acceptance); approved without proof acts as UNKNOWN. proposed = drafts (shown, not in force). path = project folder, relative to the folder that contains the harness (or HARNESS_WORKSPACE), or absolute; repo = owner/name; branch = only if the default is not origin/HEAD; slices = slice -> documents it depends on. Format and rules: rules/workflow.md section 5. Example project: {\"path\": \"my-app\", \"repo\": \"me/my-app\", \"approved\": [\"docs/spec.md\"], \"evidence\": {\"docs/spec.md\": \"merged PR #12\"}}",
+  "projects": {}
+}

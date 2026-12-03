@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/.harness/scripts/hooks/pre-tool-guard.sh\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$HOME/.harness/scripts/ctx-sync.py\" check --all --hook",
+            "timeout": 30,
+            "statusMessage": "Checking context…"
+          }
+        ]
+      }
+    ]
+  }
+}

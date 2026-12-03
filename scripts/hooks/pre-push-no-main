@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# pre-push: no direct push to main/master of a project repo. main changes only through a PR merge.
+# Install per repo: ln -s <harness>/scripts/hooks/pre-push-no-main <repo>/.git/hooks/pre-push
+# One-off override, only on the owner's word: MAIN_PUSH_OK=1 git push ...
+[ "${MAIN_PUSH_OK:-}" = 1 ] && exit 0
+while read -r _lref _lsha rref _rsha; do
+  case "$rref" in
+    refs/heads/main|refs/heads/master)
+      echo "pre-push: direct push to ${rref#refs/heads/} is forbidden — use a branch and a PR (scripts/hooks/pre-push-no-main)" >&2
+      exit 1;;
+  esac
+done
+exit 0

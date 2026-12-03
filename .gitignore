@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/
+
+# never
+.credentials.json
+*.key
+*.pem
+*.secret
+
+# local Context Sync state (acks, fetch cache, agent statuses): per machine
+.ctx/
+
+/*.log

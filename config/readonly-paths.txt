@@ -1,0 +1,3 @@
+# Read-only folders: the agent may read them but the guard hook blocks any change.
+# One path fragment per line, for example:
+# client-data/raw
