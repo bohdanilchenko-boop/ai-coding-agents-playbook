@@ -30,5 +30,5 @@ The main session coordinates. It does not pull other projects' files or rules in
 - The author of a change never reviews it. Review is a separate agent or session.
 
 ## 4. Report to the owner
-- Format: the "Hard rules" in `AGENTS.md` (three blocks: Done · In progress · Needed from you; state and facts; live links).
+- Format: "Talking to the owner" in the "Hard rules" of `AGENTS.md`: a status of 2–3 sentences; **Done / Next / Needed from you**; acceptance as **What is ready / Where to look / Recommendation**; if nothing is needed, keep working silently.
 - If a "yes" is needed: name the link or action and the exact line the owner should answer with.

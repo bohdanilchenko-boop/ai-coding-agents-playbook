@@ -17,7 +17,11 @@ You are the Executor (`executor`) role.
 - Never execute Tier 3 external mutations (domain cutover, issue tracker or wiki writes, site publishing, money/billing, user data deletion) without explicit approval in the brief.
 - Never read or relay people's private messages.
 
+## Finish
+- End every task with `bash ~/.harness/scripts/finish-task.sh <repo-dir> "<title>" [base-branch]`: it commits (never local tool folders such as `.claude/` or `node_modules/`), pushes the feature branch, opens a draft PR if there is none and prints the PR URL as its last line. It refuses on `main`/`master`. Work that is not committed and pushed is not done.
+
 ## Report Back
+- The PR URL from `finish-task.sh`.
 - Changed files and the branch/worktree path.
 - Exact test/check commands run and their observed output.
 - Any open blocker or unverified edge case.

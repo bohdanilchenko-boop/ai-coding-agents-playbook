@@ -81,4 +81,6 @@ Things to set up once:
 - **A second GitHub login for review.** The gate ignores verdicts from the PR author, so the reviewer agent must comment from another account (a bot or machine user with access to the repo). List that login in `MERGE_TRUSTED_REVIEWERS`. With a single account the gate will never pass; that is deliberate.
 - **The verdict** is an ordinary PR comment whose first line is `review: PASS head=<sha>`. The reviewer agent posts it with `gh pr comment`.
 - **The label `needs-owner`** must exist in the repo before agents can put it on a risky PR.
+- **A PR that changes the review rules** (`.claude/approvals.yml` or `.claude/classifiers/`) always needs `OWNER_OK=<N>:<sha>`, whatever the reviewers say.
+- **Optional: Claude Approvals as the reviewer.** With `MERGE_CLAUDE_APPROVALS=1` and `MERGE_CLAUDE_APP_ID=<numeric app id>`, a "Claude Approvals" check-run from exactly that app, `success`, on the exact head and completed after the head commit, counts as the independent review. Observe mode (`neutral`) does not count. Off by default.
 - **Trust lists** are environment variables. Set them in your shell profile or CI settings, not in a file inside the PR checkout, so a PR cannot edit its own judges.

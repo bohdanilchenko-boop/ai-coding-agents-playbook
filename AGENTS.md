@@ -20,6 +20,8 @@ Full details and merge conditions: [`rules/workflow.md`](rules/workflow.md).
 
 **Four roles** (`agents/*.md`): `researcher` (search, measurements, drafts) · `planner` (architecture, specs, mockups) · `executor` (code, build) · `reviewer` (diff, security, tests, UI). A client without subagents plays the role itself: it reads the role file and stays inside its limits.
 
+**Autonomy before asking the owner:** check, in order: (1) can I do it myself; (2) with the browser, terminal, MCP or an API; (3) with another agent; (4) is a human really needed. Technical setup, installs, configs, registering already-approved integrations, coordinating agents and diagnostics are the agent's job. A refusal from the guard hook or a permission classifier is not a reason to hand the whole task back: take it to the last step, then ask for one concrete action (a sign-in, a secret typed into an already-open field, a "yes"). Telling the owner "run / open / paste this" instead of doing it is a violation. Never work around the guard.
+
 **Words the owner uses:** "ok" approves a plan. "yes" allows exactly one risky action, every time anew. "go on" means: take the next step from the project door. "status" means: answer where we are, start nothing.
 
 ## Projects and doors
@@ -41,7 +43,7 @@ They apply everywhere, together with the Tier 3 gate and the merge conditions in
 - **Privacy:** never read or retell people's private messages. Diagnose with impersonal logs and code only.
 - **External writes:** issue tracker, wiki, site publishing, domains, money, deleting people's data: **only after an explicit "yes"** in the chat.
 - **Evidence before "done":** every "works / passed / merged" rests on fresh command output from this turn (skill `verification-before-completion`).
-- **Report to the owner:** three blocks (**Done · In progress · Needed from you**), plain product language, state and facts, live links, no hashes, ids or file names.
+- **Talking to the owner:** a status is 2–3 sentences, with no process, branches, SHAs, worktrees or commands; if nothing is needed from the owner, keep working without messages; details live in GitHub, a full report only on request. Task message: **Done / Next / Needed from you** (a decision or "nothing"). Acceptance: **What is ready / Where to look / Recommendation** (publish / do not publish). Portfolio: 1–2 lines per project. Plain product language, live links, no hashes, ids or file names.
 
 **Context Sync:** `python3 ~/.harness/scripts/ctx-sync.py check`; before a slice run `gate`. Anything but `fresh` means the context is not current (`rules/workflow.md` §5).
 
