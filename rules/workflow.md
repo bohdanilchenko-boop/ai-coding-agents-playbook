@@ -76,8 +76,21 @@ The limits do not move: production, domains, money, people's data and secrets ne
 
 ## 9. Session life
 
-- **Session card** in the project door (`NEXT.md`, block "Sessions"): task · agent/model · status ACTIVE/BLOCKED/REVIEW/DONE/FAILED · PR · completion criterion.
+- **Session card** in the project door (`NEXT.md`, block "Sessions"): task · agent/model · status ACTIVE/BLOCKED/REVIEW/DONE/FAILED/ARCHIVED · PR · completion criterion.
 - **One main orchestrator.** A per-project coordinator only when the project has two or more parallel sessions.
-- **Before a new session** check the cards: if a session with the same task exists, continue it. One session per task.
+- **Before a new session** check the cards and the client's session list: if a session with the same task exists, continue it (send it a message), do not start a new one. One session per task; the review loop follows §6.
 - **Seven closing steps:** 1) the criterion is met, or FAILED with a reason; 2) the PR is merged or closed; 3) the worktree is removed (only when the branch is merged and clean); 4) door/card → DONE; 5) a line in `LOG.md`; 6) a report to the orchestrator (state and facts); 7) the session is archived.
 - **The owner does not:** carry messages between chats, hunt for and close chats, or give repeated approvals. That is the orchestrator's job.
+- **Platform limits:** archiving a session may itself ask for confirmation, and an approval forwarded between sessions does not count (§7). So the logical close is the card set to DONE in the door; archiving is best effort.
+- **Every scheduled task ends by archiving its own session** when it has no result for the owner; otherwise empty sessions pile up by the dozen per day.
+
+### 9.1 Recovery & reconciliation
+
+Failure it prevents: a chain executor → coordinator breaks (model limit, crash), and finished local commits sit for a day with no push and no PR, until someone notices by hand. Or finished rules and docs sit uncommitted for weeks.
+
+- **On every scheduled run** first run `bash ~/.harness/scripts/reconcile.sh <repos of the active projects>`. It reports `UNCOMMITTED` (uncommitted work in any worktree), `UNPUSHED` (feature-branch commits with no push/PR) and `SCHEDULE-NO-ARCHIVE` (a scheduled task that never archives its session). Then look at open PRs, CI, reviews, doors and `ctx-sync.py status`.
+- **Done but no PR** (clean branch with commits): `reconcile.sh --fix` pushes the feature branch only, opens a draft PR and hands it to independent review. It never pushes `main`/`master`; dirty branches only go into the report.
+- **Model limit:** the checkpoint is the last confirmed state in the door or the PR. Resume from it after the limit resets or on another allowed model.
+- **Proof of completion is git, PR, CI and review**, not a chat message. "Written down" is not "committed": a session that changed rules or docs commits them itself (`rule:` / `harness:`).
+- **A mechanism that is only described does not run.** If reconciliation must happen on a schedule, check that the scheduled prompt actually contains the `reconcile.sh` step; until it does, the orchestrator runs it by hand on every "status".
+- Security, independent review, `OWNER_OK` and production rules are unchanged.
