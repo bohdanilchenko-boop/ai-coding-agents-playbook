@@ -33,6 +33,8 @@ if args[:2] == ["pr", "view"]:
             sys.stderr.write("fixture: GitHub labels unavailable\n")
             sys.exit(44)
         sys.stdout.write(read("labels"))
+    elif js == "files":
+        sys.stdout.write(read("files"))
     elif js == "baseRefName":
         sys.stdout.write((read("base") or "main") + "\n")
     elif "mergeCommit" in js:
@@ -59,6 +61,10 @@ if args[:1] == ["api"]:
             for i, body in enumerate(read("bodies").splitlines(), start=1)
         ]
         print(json.dumps([comments[:1], comments[1:]]))
+    elif "check_name=" in url:
+        sys.stdout.write(read("claude_runs") or '{"check_runs":[]}')
+    elif "/commits/" in url and "--jq" in args:
+        sys.stdout.write((read("head_date") or "2026-12-01T00:00:00Z") + "\n")
     elif "/commits/" in url and not url.endswith("check-runs?per_page=100"):
         if read("resolved-head"):
             sys.stdout.write(read("resolved-head"))
@@ -235,5 +241,29 @@ run "m3-similar-label-not-gated" 0 "MERGED" yes
 put labels ""; put labels-unavailable yes
 run "m3-labels-api-outage-stops-merge" 44 "labels unavailable" no
 put labels-unavailable ""
-echo "$ok/36 ok"
-[[ $ok == 36 ]]
+# Guard on the Claude Approvals policy files and the app check-run.
+put files $'src/a.ts\n.claude/approvals.yml\n'
+run "policy-change-needs-owner" 1 "review rules" no
+OWNER_OK=7:$SHA run "policy-change-with-ok-merges" 0 "MERGED" yes
+put files $'x/.claude/classifiers/c/def.yml\n'
+run "classifier-change-needs-owner" 1 "review rules" no
+put files $'src/a.ts\n'
+cr() { printf '{"check_runs":[{"name":"Claude Approvals","app":{"id":%s},"head_sha":"%s","status":"completed","conclusion":"%s","completed_at":"%s"}]}' "$@"; }
+export MERGE_CLAUDE_APPROVALS=1 MERGE_CLAUDE_APP_ID=999
+put bodies ""
+put claude_runs "$(cr 999 $SHA success 2026-12-02T00:00:00Z)"
+run "claude-check-success-merges" 0 "MERGED" yes
+put claude_runs "$(cr 111 $SHA success 2026-12-02T00:00:00Z)"
+run "claude-check-foreign-app" 1 "trusted independent review" no
+put claude_runs "$(cr 999 fedcba9876543210fedcba9876543210fedcba98 success 2026-12-02T00:00:00Z)"
+run "claude-check-other-head" 1 "trusted independent review" no
+put claude_runs "$(cr 999 $SHA neutral 2026-12-02T00:00:00Z)"
+run "claude-check-observe-neutral" 1 "trusted independent review" no
+put claude_runs "$(cr 999 $SHA success 2026-11-30T00:00:00Z)"
+run "claude-check-stale-before-commit" 1 "trusted independent review" no
+put claude_runs "$(cr 999 $SHA success 2026-12-02T00:00:00Z)"
+MERGE_CLAUDE_APP_ID='' run "claude-check-needs-pinned-app-id" 1 "MERGE_CLAUDE_APP_ID" no
+unset MERGE_CLAUDE_APPROVALS MERGE_CLAUDE_APP_ID
+run "claude-check-off-by-default" 1 "trusted independent review" no
+echo "$ok/46 ok"
+[[ $ok == 46 ]]
